@@ -1,0 +1,137 @@
+version: 2
+
+models:
+  # ---------------------------------------------------------------------------
+  - name: stg_argendata__participacion_femenina_ssi
+    description: >
+      Typed and renamed version of ArgenData file 15: share of women in
+      registered employment, SSI vs economy-wide average (1996-2022).
+      Grain: one row per year x sector_code.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year, sector_code]
+    columns:
+      - name: year
+        description: Calendar year (integer).
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 1996, max_value: 2022}
+      - name: sector_code
+        description: Normalized sector code (see dim_sector).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["SSI", "ECONOMY_AVG"]
+          - relationships:
+              arguments:
+                to: ref('stg_argendata__sector_catalog')
+                field: sector_code
+      - name: sector_label_raw
+        description: Original sector label, kept for lineage/auditing.
+      - name: female_share
+        description: Share of women among registered workers (proportion 0-1, double).
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+
+  # ---------------------------------------------------------------------------
+  - name: stg_argendata__brecha_salarial_ssi
+    description: >
+      Typed and renamed version of ArgenData file 16: gender pay gap, SSI vs
+      economy-wide average (1996-2022). Grain: one row per year x sector_code.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year, sector_code]
+    columns:
+      - name: year
+        description: Calendar year (integer). Renamed from `periodo`.
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 1996, max_value: 2022}
+      - name: sector_code
+        description: Normalized sector code (accent-insensitive mapping).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["SSI", "ECONOMY_AVG"]
+          - relationships:
+              arguments:
+                to: ref('stg_argendata__sector_catalog')
+                field: sector_code
+      - name: sector_label_raw
+        description: Original sector label, kept for lineage/auditing.
+      - name: gender_pay_gap
+        description: >
+          Gender pay gap as published by ArgenData, expressed as a proportion
+          (e.g. 0.20 = women earn ~20% less than men). Renamed from `brecha`.
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: -1, max_value: 1}
+
+  # ---------------------------------------------------------------------------
+  - name: stg_argendata__participacion_femenina_sbc
+    description: >
+      Typed and renamed version of ArgenData file 14: share of women in
+      knowledge-based services (SBC) vs total economy (2007-2023).
+      Grain: one row per year x sector_code.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year, sector_code]
+    columns:
+      - name: year
+        description: Calendar year (integer).
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 2007, max_value: 2023}
+      - name: sector_code
+        description: Normalized sector code.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["SBC", "ECONOMY_TOTAL"]
+          - relationships:
+              arguments:
+                to: ref('stg_argendata__sector_catalog')
+                field: sector_code
+      - name: sector_label_raw
+        description: Original sector label, kept for lineage/auditing.
+      - name: female_share
+        description: Share of women among registered workers (proportion 0-1, double).
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+
+  # ---------------------------------------------------------------------------
+  - name: stg_argendata__sector_catalog
+    description: Cleaned sector catalog. Grain = one row per sector_code.
+    columns:
+      - name: sector_code
+        description: Stable sector identifier (primary key).
+        data_tests: [unique, not_null]
+      - name: sector_name_es
+        description: Sector name in Spanish.
+        data_tests: [not_null]
+      - name: sector_name_en
+        description: Sector name in English.
+        data_tests: [not_null]
+      - name: sector_role
+        description: Whether the sector is analysed ('focus') or a reference ('benchmark').
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["focus", "benchmark"]
+      - name: source_label
+        description: Label used in the original ArgenData files.

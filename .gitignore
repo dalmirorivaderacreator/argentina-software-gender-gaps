@@ -1,0 +1,26 @@
+# Python environments
+env/
+.venv/
+__pycache__/
+*.pyc
+
+# dbt artifacts and local database
+dbt_brecha_ssi/target/
+dbt_brecha_ssi/dbt_packages/
+dbt_brecha_ssi/logs/
+dbt_brecha_ssi/.user.yml
+logs/
+*.duckdb
+*.duckdb.wal
+
+# Working files not meant for the repo
+*.ai
+Ilustrator/
+Documentacion/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

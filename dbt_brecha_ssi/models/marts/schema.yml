@@ -1,0 +1,157 @@
+version: 2
+
+models:
+  # ---------------------------------------------------------------------------
+  - name: dim_sector
+    description: Conformed sector dimension. Grain = one row per sector_code.
+    columns:
+      - name: sector_code
+        description: Primary key. Stable sector identifier.
+        data_tests: [unique, not_null]
+      - name: sector_name_es
+        description: Sector name in Spanish.
+      - name: sector_name_en
+        description: Sector name in English.
+      - name: sector_role
+        description: "'focus' or 'benchmark'."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["focus", "benchmark"]
+      - name: is_benchmark
+        description: True for economy-wide reference series.
+
+  # ---------------------------------------------------------------------------
+  - name: fct_brecha_y_participacion_ssi
+    description: >
+      Main BI fact table. Female participation and gender pay gap for
+      software & IT services (SSI) and the economy-wide average, 1996-2022,
+      with year-over-year variations, indices and rolling averages.
+      Grain: one row per year x sector_code (long format).
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year, sector_code]
+    columns:
+      - name: sector_year_key
+        description: Surrogate primary key (`<sector_code>-<year>`).
+        data_tests: [unique, not_null]
+      - name: year
+        description: Calendar year.
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 1996, max_value: 2022}
+      - name: sector_code
+        description: Foreign key to dim_sector.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["SSI", "ECONOMY_AVG"]
+          - relationships:
+              arguments:
+                to: ref('dim_sector')
+                field: sector_code
+      - name: sector_name_en
+        description: Sector name in English (denormalized from dim_sector).
+        data_tests: [not_null]
+      - name: sector_role
+        description: "'focus' (SSI) or 'benchmark' (economy average)."
+      - name: female_share
+        description: Share of women among registered workers (0-1).
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: gender_pay_gap
+        description: Gender pay gap (proportion).
+        data_tests: [not_null]
+      - name: female_share_pct
+        description: Female share as a percentage, rounded to 2 decimals.
+      - name: gender_pay_gap_pct
+        description: Gender pay gap as a percentage, rounded to 2 decimals.
+      - name: female_share_yoy_pp
+        description: Year-over-year change in female share (percentage points).
+      - name: gender_pay_gap_yoy_pp
+        description: Year-over-year change in pay gap (percentage points).
+      - name: female_share_cum_change_pp
+        description: Change in female share since base year (percentage points).
+      - name: gender_pay_gap_cum_change_pp
+        description: Change in pay gap since base year (percentage points).
+      - name: female_share_index
+        description: Female share indexed to base year = 100.
+      - name: gender_pay_gap_index
+        description: Pay gap indexed to base year = 100.
+      - name: female_share_3y_avg
+        description: 3-year trailing average of female share.
+      - name: gender_pay_gap_3y_avg
+        description: 3-year trailing average of pay gap.
+      - name: base_year
+        description: First year of the sector's series (index base).
+      - name: is_latest_year
+        description: True for the most recent year of each sector.
+
+  # ---------------------------------------------------------------------------
+  - name: fct_ssi_vs_economia_anual
+    description: >
+      Wide yearly comparison of SSI against the economy-wide average.
+      Designed for dumbbell / slope charts and KPI cards. Grain: one row per year.
+    columns:
+      - name: year
+        description: Calendar year. Must exist in fct_brecha_y_participacion_ssi.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_brecha_y_participacion_ssi')
+                field: year
+      - name: ssi_female_share
+        description: Female share in SSI (0-1).
+        data_tests: [not_null]
+      - name: economy_female_share
+        description: Female share, economy-wide average (0-1).
+        data_tests: [not_null]
+      - name: female_share_diff_pp
+        description: SSI minus economy female share, in percentage points (negative = SSI less feminized).
+      - name: female_representation_ratio
+        description: SSI female share / economy female share (1 = parity with the economy).
+      - name: ssi_gender_pay_gap
+        description: Gender pay gap in SSI.
+        data_tests: [not_null]
+      - name: economy_gender_pay_gap
+        description: Gender pay gap, economy-wide average.
+        data_tests: [not_null]
+      - name: pay_gap_diff_pp
+        description: SSI minus economy pay gap, in percentage points (negative = SSI gap narrower).
+      - name: ssi_more_feminized_than_economy
+        description: True when SSI has a higher share of women than the economy average.
+      - name: ssi_pay_gap_narrower_than_economy
+        description: True when the SSI pay gap is lower than the economy average.
+
+  # ---------------------------------------------------------------------------
+  - name: fct_participacion_femenina_sbc
+    description: >
+      Female participation in knowledge-based services (SBC) vs total economy,
+      2007-2023. Grain: one row per year.
+    columns:
+      - name: year
+        description: Calendar year.
+        data_tests:
+          - unique
+          - not_null
+          - value_between:
+              arguments: {min_value: 2007, max_value: 2023}
+      - name: sbc_female_share
+        description: Female share in SBC (0-1).
+        data_tests: [not_null]
+      - name: economy_female_share
+        description: Female share in the total economy (0-1).
+        data_tests: [not_null]
+      - name: female_share_diff_pp
+        description: SBC minus total-economy female share (percentage points).
+      - name: female_representation_ratio
+        description: SBC female share / total-economy female share.
+      - name: sbc_female_share_yoy_pp
+        description: Year-over-year change in SBC female share (percentage points).

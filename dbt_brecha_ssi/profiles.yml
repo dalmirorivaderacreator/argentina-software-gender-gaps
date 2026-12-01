@@ -1,0 +1,9 @@
+# Local, zero-infrastructure profile (DuckDB file next to the project).
+# Run dbt from this folder so it picks up this file, or pass --profiles-dir .
+contar_con_datos_ssi:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', 'contar_con_datos.duckdb') }}"
+      threads: 4

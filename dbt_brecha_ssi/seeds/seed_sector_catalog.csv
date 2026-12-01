@@ -1,0 +1,5 @@
+sector_code,sector_name_es,sector_name_en,sector_role,source_label
+SSI,Software y servicios informáticos,Software & IT services,focus,SSI
+SBC,Servicios basados en el conocimiento,Knowledge-based services,focus,SBC
+ECONOMY_AVG,Promedio economía,Economy-wide average,benchmark,Promedio economía
+ECONOMY_TOTAL,Total economía,Total economy,benchmark,Total economía

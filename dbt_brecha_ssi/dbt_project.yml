@@ -1,0 +1,56 @@
+name: contar_con_datos_ssi
+version: "1.0.0"
+config-version: 2
+
+profile: contar_con_datos_ssi
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+# ---------------------------------------------------------------------------
+# Medallion layers
+#   raw (seeds)          -> landing zone, everything loaded as VARCHAR
+#   staging   (bronze)   -> typed + renamed 1:1 views over each source
+#   intermediate (silver)-> joins, windows and business logic
+#   marts     (gold)     -> BI-ready tables
+# ---------------------------------------------------------------------------
+models:
+  contar_con_datos_ssi:
+    staging:
+      +schema: staging
+      +materialized: view
+      +tags: ["bronze"]
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+      +tags: ["silver"]
+    marts:
+      +schema: marts
+      +materialized: table
+      +tags: ["gold"]
+
+seeds:
+  contar_con_datos_ssi:
+    +schema: raw
+    +tags: ["raw"]
+    # Raw files are loaded as text on purpose: type casting is an explicit,
+    # tested responsibility of the staging layer.
+    raw_participacion_femenina_sbc:
+      +column_types: {anio: varchar, sector: varchar, prop_mujeres: varchar}
+    raw_participacion_femenina_ssi:
+      +column_types: {anio: varchar, sector: varchar, prop_mujeres: varchar}
+    raw_brecha_salarial_ssi:
+      +column_types: {periodo: varchar, brecha: varchar, sector: varchar}
+    seed_sector_catalog:
+      +column_types:
+        sector_code: varchar
+        sector_name_es: varchar
+        sector_name_en: varchar
+        sector_role: varchar
+        source_label: varchar

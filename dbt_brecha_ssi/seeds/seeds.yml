@@ -1,0 +1,56 @@
+version: 2
+
+seeds:
+  - name: raw_participacion_femenina_sbc
+    description: >
+      Raw copy of ArgenData file 14. Share of women in registered employment in
+      knowledge-based services (SBC) and in the total economy, 2007-2023.
+      Loaded as text; typed in staging.
+    columns:
+      - name: anio
+        description: Year (text in raw form).
+      - name: sector
+        description: Sector label as published ("SBC", "Total economia").
+      - name: prop_mujeres
+        description: Share of women among registered workers (0-1, text in raw form).
+
+  - name: raw_participacion_femenina_ssi
+    description: >
+      Raw copy of ArgenData file 15. Share of women in registered employment in
+      software & IT services (SSI) and the economy-wide average, 1996-2022.
+    columns:
+      - name: anio
+        description: Year (text in raw form).
+      - name: sector
+        description: Sector label as published ("SSI", "Promedio economia").
+      - name: prop_mujeres
+        description: Share of women among registered workers (0-1, text in raw form).
+
+  - name: raw_brecha_salarial_ssi
+    description: >
+      Raw copy of ArgenData file 16. Gender pay gap in software & IT services (SSI)
+      and the economy-wide average, 1996-2022.
+    columns:
+      - name: periodo
+        description: Year (text in raw form).
+      - name: brecha
+        description: Gender pay gap as a proportion (text in raw form).
+      - name: sector
+        description: Sector label as published ("SSI", "Promedio economía").
+
+  - name: seed_sector_catalog
+    description: >
+      Hand-maintained catalog that conforms the free-text sector labels of the
+      three ArgenData files into stable sector codes.
+    columns:
+      - name: sector_code
+        description: Stable sector identifier.
+        data_tests: [unique, not_null]
+      - name: sector_name_es
+        description: Sector name in Spanish.
+      - name: sector_name_en
+        description: Sector name in English.
+      - name: sector_role
+        description: "'focus' for analysed sectors, 'benchmark' for economy-wide references."
+      - name: source_label
+        description: Label used in the original ArgenData files.

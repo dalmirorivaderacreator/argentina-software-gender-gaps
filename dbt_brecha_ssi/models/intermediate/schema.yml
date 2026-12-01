@@ -1,0 +1,115 @@
+version: 2
+
+models:
+  # ---------------------------------------------------------------------------
+  - name: int_ssi_labor_metrics_joined
+    description: >
+      Full outer join of female participation (file 15) and gender pay gap
+      (file 16) on year x sector_code. The has_*_data flags expose any
+      coverage mismatch between the two sources.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year, sector_code]
+    columns:
+      - name: year
+        description: Calendar year.
+        data_tests: [not_null]
+      - name: sector_code
+        description: Normalized sector code.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_argendata__sector_catalog')
+                field: sector_code
+      - name: female_share
+        description: Share of women among registered workers (0-1).
+      - name: gender_pay_gap
+        description: Gender pay gap (proportion).
+      - name: has_participation_data
+        description: True when the row exists in the participation source.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true]
+      - name: has_pay_gap_data
+        description: True when the row exists in the pay-gap source.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true]
+
+  # ---------------------------------------------------------------------------
+  - name: int_ssi_labor_metrics_variations
+    description: >
+      Adds time-series metrics per sector: year-over-year change (pp),
+      cumulative change vs base year (pp), base-year index (=100) and
+      3-year rolling averages.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year, sector_code]
+    columns:
+      - name: year
+        description: Calendar year.
+        data_tests: [not_null]
+      - name: sector_code
+        description: Normalized sector code.
+        data_tests: [not_null]
+      - name: base_year
+        description: First year available for the sector (index base).
+      - name: female_share
+        description: Share of women among registered workers (0-1).
+      - name: gender_pay_gap
+        description: Gender pay gap (proportion).
+      - name: female_share_yoy_pp
+        description: Year-over-year change in female share, in percentage points. NULL for the base year.
+      - name: gender_pay_gap_yoy_pp
+        description: Year-over-year change in pay gap, in percentage points. NULL for the base year.
+      - name: female_share_cum_change_pp
+        description: Change in female share vs base year, in percentage points.
+      - name: gender_pay_gap_cum_change_pp
+        description: Change in pay gap vs base year, in percentage points.
+      - name: female_share_index
+        description: Female share indexed to base year = 100.
+      - name: gender_pay_gap_index
+        description: Pay gap indexed to base year = 100.
+      - name: female_share_3y_avg
+        description: 3-year trailing average of female share.
+      - name: gender_pay_gap_3y_avg
+        description: 3-year trailing average of pay gap.
+
+  # ---------------------------------------------------------------------------
+  - name: int_ssi_vs_economy_pivoted
+    description: SSI and economy-wide metrics pivoted side by side. Grain = one row per year.
+    columns:
+      - name: year
+        description: Calendar year.
+        data_tests: [unique, not_null]
+      - name: ssi_female_share
+        description: Female share in SSI (0-1).
+        data_tests: [not_null]
+      - name: economy_female_share
+        description: Female share, economy-wide average (0-1).
+        data_tests: [not_null]
+      - name: ssi_gender_pay_gap
+        description: Gender pay gap in SSI.
+        data_tests: [not_null]
+      - name: economy_gender_pay_gap
+        description: Gender pay gap, economy-wide average.
+        data_tests: [not_null]
+
+  # ---------------------------------------------------------------------------
+  - name: int_sbc_vs_economy_pivoted
+    description: SBC and total-economy female share pivoted side by side. Grain = one row per year.
+    columns:
+      - name: year
+        description: Calendar year.
+        data_tests: [unique, not_null]
+      - name: sbc_female_share
+        description: Female share in knowledge-based services (0-1).
+        data_tests: [not_null]
+      - name: economy_female_share
+        description: Female share in the total economy (0-1).
+        data_tests: [not_null]

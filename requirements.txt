@@ -1,0 +1,10 @@
+# Analytics Engineering pipeline (dbt + DuckDB)
+-r dbt_brecha_ssi/requirements.txt
+
+# Charts
+matplotlib>=3.9
+pandas>=2.2
+seaborn>=0.13
+
+# Infographic translation (PDF text replacement)
+pymupdf>=1.24
