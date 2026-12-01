@@ -1,5 +1,7 @@
-# Local, zero-infrastructure profile (DuckDB file next to the project).
-# Run dbt from this folder so it picks up this file, or pass --profiles-dir .
+# Local, zero-infrastructure profile. The DuckDB path is RELATIVE (no machine-specific
+# paths): DuckDB resolves it from the directory dbt is launched in, so running
+# `dbt build --profiles-dir .` inside dbt_brecha_ssi/ (as in the README and CI) creates
+# dbt_brecha_ssi/contar_con_datos.duckdb. Override with the DBT_DUCKDB_PATH env var.
 contar_con_datos_ssi:
   target: dev
   outputs:

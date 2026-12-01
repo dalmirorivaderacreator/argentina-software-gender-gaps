@@ -308,7 +308,12 @@ dbt build --select tag:gold --profiles-dir .                          # gold lay
 dbt docs generate --profiles-dir . && dbt docs serve --profiles-dir . # docs + lineage UI
 ```
 
-To store the database elsewhere, set `DBT_DUCKDB_PATH` (e.g. `DBT_DUCKDB_PATH=../data/ssi.duckdb`).
+All paths are relative — no machine-specific configuration is needed after cloning. DuckDB
+resolves the database path from the directory dbt runs in: inside `dbt_brecha_ssi/` (as above)
+it creates `dbt_brecha_ssi/contar_con_datos.duckdb`; running from the repository root with
+`dbt build --project-dir dbt_brecha_ssi --profiles-dir dbt_brecha_ssi` creates it in the root
+instead. The chart scripts look in both places. To store the database elsewhere, set
+`DBT_DUCKDB_PATH` (and `GOLD_DUCKDB_PATH` for the chart scripts).
 
 > **Windows note:** dbt-core ≥ 1.11 pulls a dependency with very long file paths. If
 > `pip install` fails with a "Long Path" error, either enable Windows long-path support or

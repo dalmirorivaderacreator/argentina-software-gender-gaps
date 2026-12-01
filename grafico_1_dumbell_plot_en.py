@@ -4,10 +4,16 @@ import matplotlib.pyplot as plt
 
 # Datos: capa Gold del proyecto dbt (ejecutar antes `dbt build` en dbt_brecha_ssi/).
 # Este script está declarado como exposure en dbt_brecha_ssi/models/marts/exposures.yml
-DB_PATH = os.environ.get('GOLD_DUCKDB_PATH', os.path.join('dbt_brecha_ssi', 'contar_con_datos.duckdb'))
-if not os.path.exists(DB_PATH):
-    raise FileNotFoundError(f"Gold database not found at {os.path.abspath(DB_PATH)}. "
-                            "Run `dbt build --profiles-dir .` inside dbt_brecha_ssi/ first.")
+# Rutas relativas a la raíz del repo: dbt crea la base en la carpeta desde donde se ejecuta
+# (dbt_brecha_ssi/ si se sigue el README, o la raíz si se usa --project-dir).
+REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
+CANDIDATES = [os.environ.get('GOLD_DUCKDB_PATH'),
+              os.path.join(REPO_ROOT, 'dbt_brecha_ssi', 'contar_con_datos.duckdb'),
+              os.path.join(REPO_ROOT, 'contar_con_datos.duckdb')]
+DB_PATH = next((p for p in CANDIDATES if p and os.path.exists(p)), None)
+if DB_PATH is None:
+    raise FileNotFoundError("Gold database not found. Run `dbt build --profiles-dir .` "
+                            "inside dbt_brecha_ssi/ first (or set GOLD_DUCKDB_PATH).")
 
 with duckdb.connect(DB_PATH, read_only=True) as con:
     gap = dict(con.execute(
