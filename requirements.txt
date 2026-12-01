@@ -1,7 +1,8 @@
 # Analytics Engineering pipeline (dbt + DuckDB)
 -r dbt_brecha_ssi/requirements.txt
 
-# Charts
+# Charts (read the Gold layer from DuckDB)
+duckdb>=1.1
 matplotlib>=3.9
 pandas>=2.2
 seaborn>=0.13

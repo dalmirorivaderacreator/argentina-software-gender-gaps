@@ -1,34 +1,24 @@
 import os
+import duckdb
 import matplotlib.pyplot as plt
-import pandas as pd
 import seaborn as sns
 
-# 1. Configuración de la ruta del archivo
-ruta_archivo = os.path.join('csv', '15_participacion_femenina_ssi.csv')
+# 1-3. Datos: capa Gold del proyecto dbt (ejecutar antes `dbt build` en dbt_brecha_ssi/).
+# El tipado, la limpieza y la normalización de sectores ya están hechos y testeados en dbt.
+# Este script está declarado como exposure en dbt_brecha_ssi/models/marts/exposures.yml
+DB_PATH = os.environ.get('GOLD_DUCKDB_PATH', os.path.join('dbt_brecha_ssi', 'contar_con_datos.duckdb'))
+if not os.path.exists(DB_PATH):
+    raise FileNotFoundError(f"Gold database not found at {os.path.abspath(DB_PATH)}. "
+                            "Run `dbt build --profiles-dir .` inside dbt_brecha_ssi/ first.")
 
-if not os.path.exists(ruta_archivo):
-    if os.path.exists('15_participacion_femenina_ssi.csv'):
-        ruta_archivo = '15_participacion_femenina_ssi.csv'
-    else:
-        raise FileNotFoundError(f"No se encontró el archivo en: {os.path.abspath(ruta_archivo)}")
+with duckdb.connect(DB_PATH, read_only=True) as con:
+    df_gold = con.execute(
+        "select year as anio, sector_code, female_share * 100 as porc_mujeres "
+        "from marts.fct_brecha_y_participacion_ssi order by year"
+    ).df()
 
-# Cargar el archivo CSV
-df_raw = pd.read_csv(ruta_archivo)
-df_raw.columns = df_raw.columns.str.lower().str.strip()
-
-# 2. Limpieza de datos (Soporte para porcentajes / proporciones)
-df_raw['anio'] = pd.to_numeric(df_raw['anio'].astype(str).str.strip(), errors='coerce')
-df_raw['sector_limpio'] = df_raw['sector'].astype(str).str.lower().str.strip()
-
-col_prop = 'prop_mujeres' if 'prop_mujeres' in df_raw.columns else df_raw.columns[2]
-prop_clean = pd.to_numeric(df_raw[col_prop].astype(str).str.replace(',', '.', regex=False).str.strip(), errors='coerce')
-
-# Convertir proporción a porcentaje si viene en base 0-1
-df_raw['porc_mujeres'] = prop_clean * 100 if prop_clean.dropna().max() <= 1.0 else prop_clean
-
-# 3. Separar las dos series esenciales de mujeres (Benchmark)
-df_ssi = df_raw[df_raw['sector_limpio'] == 'ssi'].dropna(subset=['anio', 'porc_mujeres']).sort_values('anio')
-df_promedio = df_raw[df_raw['sector_limpio'] == 'promedio economia'].dropna(subset=['anio', 'porc_mujeres']).sort_values('anio')
+df_ssi = df_gold[df_gold['sector_code'] == 'SSI']
+df_promedio = df_gold[df_gold['sector_code'] == 'ECONOMY_AVG']
 
 # 4. Configuración del gráfico (Estilo Académico de Alto Impacto)
 sns.set_theme(style="white")
@@ -69,7 +59,8 @@ sns.despine(ax=ax, left=False, bottom=False)
 
 # 7. Nueva anotación flotante adaptada al hallazgo contraintuitivo del jurado
 ax.annotate(
-    'Relative Stagnation:\nWhile the overall economy increased female presence by 6.4 percentage points,\n'
+    'Relative Stagnation:\nWhile the overall economy increased female presence by '
+    f'{m_prom_22 - m_prom_96:.1f} percentage points,\n'
     'the Software sector stayed flat at 33%, losing its historical lead.',
     xy=(2009, 8),
     xytext=(2009, 8),

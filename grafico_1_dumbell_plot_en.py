@@ -1,4 +1,19 @@
+import os
+import duckdb
 import matplotlib.pyplot as plt
+
+# Datos: capa Gold del proyecto dbt (ejecutar antes `dbt build` en dbt_brecha_ssi/).
+# Este script está declarado como exposure en dbt_brecha_ssi/models/marts/exposures.yml
+DB_PATH = os.environ.get('GOLD_DUCKDB_PATH', os.path.join('dbt_brecha_ssi', 'contar_con_datos.duckdb'))
+if not os.path.exists(DB_PATH):
+    raise FileNotFoundError(f"Gold database not found at {os.path.abspath(DB_PATH)}. "
+                            "Run `dbt build --profiles-dir .` inside dbt_brecha_ssi/ first.")
+
+with duckdb.connect(DB_PATH, read_only=True) as con:
+    gap = dict(con.execute(
+        "select year, ssi_gender_pay_gap * 100 from marts.fct_ssi_vs_economia_anual "
+        "where year in (1996, 2022)"
+    ).fetchall())
 
 # Configuración de estilo general (limpio y minimalista - Anti-Chartjunk)
 plt.rcParams['font.sans-serif'] = 'Arial'
@@ -11,8 +26,9 @@ plt.rcParams['axes.linewidth'] = 0.8
 fig1, ax1 = plt.subplots(figsize=(8, 2.8), dpi=300)
 
 y_pos = 0
-x_1996 = 39.9
-x_2022 = 19.9
+x_1996 = round(gap[1996], 1)
+x_2022 = round(gap[2022], 1)
+reduction_pp = round(x_1996 - x_2022)
 
 # 1. Línea conector central de la mancuerna
 ax1.plot([x_2022, x_1996], [y_pos, y_pos], color='#CCCCCC', linewidth=3, zorder=1)
@@ -26,11 +42,11 @@ ax1.scatter(x_1996, y_pos, color='#D95F02', s=180, zorder=3)
 ax1.scatter(x_2022, y_pos, color='#D95F02', s=180, zorder=3)
 
 # 4. Etiquetas directas de datos sobre los puntos
-ax1.text(x_1996, y_pos + 0.15, '1996\n39.9%', ha='center', va='bottom', fontweight='bold', color='#D95F02', fontsize=10)
-ax1.text(x_2022, y_pos + 0.15, '2022\n19.9%', ha='center', va='bottom', fontweight='bold', color='#D95F02', fontsize=10)
+ax1.text(x_1996, y_pos + 0.15, f'1996\n{x_1996:.1f}%', ha='center', va='bottom', fontweight='bold', color='#D95F02', fontsize=10)
+ax1.text(x_2022, y_pos + 0.15, f'2022\n{x_2022:.1f}%', ha='center', va='bottom', fontweight='bold', color='#D95F02', fontsize=10)
 
 # 5. Texto explicativo del hallazgo analítico central
-ax1.text(30, y_pos - 0.22, '20 percentage-point reduction\nin the earnings gap', 
+ax1.text(30, y_pos - 0.22, f'{reduction_pp} percentage-point reduction\nin the earnings gap',
          ha='center', va='top', fontstyle='italic', color='#444444', fontsize=9.5)
 
 # 6. Limpieza absoluta de ejes y chartjunk (quitar ticks y bordes)

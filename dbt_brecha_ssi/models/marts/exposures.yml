@@ -1,0 +1,59 @@
+version: 2
+
+# ---------------------------------------------------------------------------
+# Exposures: the final consumers of the Gold layer. They close the DAG so that
+# `dbt docs` shows which deliverables depend on which marts, and
+# `dbt build --select +exposure:<name>` rebuilds and tests exactly what a
+# deliverable needs.
+# ---------------------------------------------------------------------------
+exposures:
+
+  - name: infografia_contar_con_datos_2026
+    label: "Infographic: Software — smaller pay gap, same female participation"
+    type: analysis
+    maturity: high
+    url: https://github.com/dalmirorivaderacreator/argentina-software-gender-gaps/blob/main/TRABAJO%20DALMIRO%20PNG%20-%20EN.pdf
+    description: >
+      Final data-storytelling infographic submitted to the "Contar con Datos" 2026
+      contest (Spanish original: `TRABAJO DALMIRO PNG.pdf`; English version:
+      `TRABAJO DALMIRO PNG - EN.pdf`). Its two panels are built from the chart
+      exposures below and its headline figures — SSI pay gap 39.9% (1996) → 19.9%
+      (2022) and female share 32.9% → 33.0% vs 26.8% → 33.2% for the economy —
+      come from these marts.
+    depends_on:
+      - ref('fct_ssi_vs_economia_anual')
+      - ref('fct_brecha_y_participacion_ssi')
+    owner:
+      name: Dalmiro Rivadera
+    tags: ["contest", "deliverable"]
+
+  - name: grafico_brecha_salarial_dumbbell
+    label: "Chart: SSI gender pay gap, 1996 vs 2022 (dumbbell)"
+    type: analysis
+    maturity: high
+    url: https://github.com/dalmirorivaderacreator/argentina-software-gender-gaps/blob/main/grafico_1_dumbell_plot_en.py
+    description: >
+      Python/matplotlib script `grafico_1_dumbell_plot_en.py`. Reads
+      `marts.fct_ssi_vs_economia_anual` from the DuckDB file and renders
+      `Graficos/panel1_dotplot_en.(png|svg)` — the top panel of the infographic.
+    depends_on:
+      - ref('fct_ssi_vs_economia_anual')
+    owner:
+      name: Dalmiro Rivadera
+    tags: ["chart"]
+
+  - name: grafico_participacion_femenina_benchmark
+    label: "Chart: female participation, SSI vs economy (1996–2022)"
+    type: analysis
+    maturity: high
+    url: https://github.com/dalmirorivaderacreator/argentina-software-gender-gaps/blob/main/grafico_2_participacion_femenina_en.py
+    description: >
+      Python/matplotlib/seaborn script `grafico_2_participacion_femenina_en.py`.
+      Reads `marts.fct_brecha_y_participacion_ssi` (sectors SSI and ECONOMY_AVG)
+      and renders `Graficos/grafico_2_mujeres_benchmark_en.(png|svg)` — the
+      bottom panel of the infographic.
+    depends_on:
+      - ref('fct_brecha_y_participacion_ssi')
+    owner:
+      name: Dalmiro Rivadera
+    tags: ["chart"]
